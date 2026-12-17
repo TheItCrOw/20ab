@@ -17,10 +17,11 @@ interface Props {
   game: Game;
   players: Player[];
   onNewGame: () => void;
+  onRematch: () => void;
   onUndo: () => void;
 }
 
-export default function GameFinished({ game, players, onNewGame, onUndo }: Props) {
+export default function GameFinished({ game, players, onNewGame, onRematch, onUndo }: Props) {
   const colorScheme = useColorScheme() ?? 'dark';
   const colors = Colors[colorScheme];
   const accentColor = colorScheme === 'dark' ? accent.dark : accent.light;
@@ -168,13 +169,23 @@ export default function GameFinished({ game, players, onNewGame, onUndo }: Props
         <Text style={[styles.uploadBtnText, { color: accentColor }]}>Upload to Dashboard</Text>
       </TouchableOpacity>
 
-      {/* New game button */}
+      {/* Rematch button — same players, loser starts */}
       <TouchableOpacity
         style={[styles.newGameBtn, { backgroundColor: accentColor }]}
+        onPress={onRematch}
+        activeOpacity={0.85}
+      >
+        <FontAwesome name="repeat" size={14} color="#fff" style={{ marginRight: 8 }} />
+        <Text style={styles.newGameText}>Rematch</Text>
+      </TouchableOpacity>
+
+      {/* New game button */}
+      <TouchableOpacity
+        style={[styles.newGameBtn, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: accentColor }]}
         onPress={onNewGame}
         activeOpacity={0.85}
       >
-        <Text style={styles.newGameText}>New Game</Text>
+        <Text style={[styles.newGameText, { color: accentColor }]}>New Game</Text>
       </TouchableOpacity>
 
       {/* Undo confirmation modal */}
@@ -427,6 +438,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
     ...Platform.select({
       ios: { shadowColor: '#6366F1', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.28, shadowRadius: 10 },
       android: { elevation: 4 },

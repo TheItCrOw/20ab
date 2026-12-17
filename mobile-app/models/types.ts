@@ -46,6 +46,8 @@ export interface Move {
 export interface Round {
   trump: TrumpSuit;
   moves: Move[];
+  /** True when the dealer misdealt — only the dealer is penalised, turn does not rotate. */
+  misdeal?: boolean;
 }
 
 export interface Tiebreak {

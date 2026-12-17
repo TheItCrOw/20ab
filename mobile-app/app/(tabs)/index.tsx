@@ -28,6 +28,8 @@ import {
   undoLastRound,
   buildRoundMoves,
   getCurrentTurnPlayer,
+  getDealer,
+  buildMisdealRound,
   buildTiebreakMoves,
   addTiebreakRound,
   undoLastTiebreakRound,
@@ -168,6 +170,21 @@ export default function GameScreen() {
     }
   }
 
+  async function handleMisdeal(trump: TrumpSuit) {
+    if (!game) return;
+    const roundNumber = game.rounds.length + 1;
+    const dealer = getDealer(game, roundNumber);
+    const misdealRound = buildMisdealRound(game, trump, dealer);
+    const updated = addRound(game, trump, misdealRound.moves);
+    // Mark the last round as misdeal
+    updated.rounds[updated.rounds.length - 1].misdeal = true;
+    setGame(updated);
+    await saveActiveGame(updated);
+    setSelectedTrump(null);
+    setPhase('trump_select');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+  }
+
   async function handleUndo() {
     if (!game || game.rounds.length === 0) return;
     const updated = undoLastRound(game);
@@ -197,6 +214,25 @@ export default function GameScreen() {
     setStarter(null);
     await saveActiveGame(null);
     setPhase('no_game');
+  }
+
+  async function handleRematch() {
+    if (!game) return;
+    const participants = game.participants;
+    const loser = game.loser ?? participants[0];
+    // Place loser first, rest keep their order
+    const rest = participants.filter((u) => u !== loser);
+    const order = [loser, ...rest];
+
+    setGame(null);
+    setSelectedTrump(null);
+    await saveActiveGame(null);
+
+    setPendingParticipants(participants);
+    setStarter(loser);
+    setPlayerOrder(order);
+    setPhase('order_setup');
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }
 
   async function handleUndoFinished() {
@@ -314,7 +350,7 @@ export default function GameScreen() {
 
   if (phase === 'game_finished' && game) {
     return (
-      <GameFinished game={game} players={players} onNewGame={handleNewGame} onUndo={handleUndoFinished} />
+      <GameFinished game={game} players={players} onNewGame={handleNewGame} onRematch={handleRematch} onUndo={handleUndoFinished} />
     );
   }
 
@@ -487,8 +523,10 @@ export default function GameScreen() {
           <TrumpSelector
             roundNumber={game.rounds.length + 1}
             currentPlayer={getCurrentTurnPlayer(game, game.rounds.length + 1)}
+            dealer={players.find((p) => p.username === getDealer(game, game.rounds.length + 1))?.name ?? getDealer(game, game.rounds.length + 1)}
             onSelect={handleTrumpSelected}
             onUndo={game.rounds.length > 0 ? handleUndo : undefined}
+            onMisdeal={handleMisdeal}
           />
         </RNView>
       </RNView>
@@ -508,6 +546,7 @@ export default function GameScreen() {
           setSelectedTrump(null);
           setPhase('trump_select');
         }}
+        onMisdeal={() => handleMisdeal(selectedTrump)}
       />
     );
   }

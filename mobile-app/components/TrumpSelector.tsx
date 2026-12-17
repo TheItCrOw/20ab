@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, TouchableOpacity, View as RNView, Platform } from 'react-native';
 import { Text } from './Themed';
-import Colors, { accent } from '@/constants/Colors';
+import Colors, { accent, loss } from '@/constants/Colors';
 import { useColorScheme } from './useColorScheme';
 import { TrumpSuit, TRUMP_LABELS, TRUMP_ALIASES, TRUMP_SYMBOLS, TRUMP_COLORS } from '@/models/types';
 
@@ -11,37 +11,62 @@ interface Props {
   onSelect: (suit: TrumpSuit) => void;
   roundNumber: number;
   currentPlayer?: string;
+  dealer?: string;
   onUndo?: () => void;
+  onMisdeal?: (suit: TrumpSuit) => void;
 }
 
-export default function TrumpSelector({ onSelect, roundNumber, currentPlayer, onUndo }: Props) {
+export default function TrumpSelector({ onSelect, roundNumber, currentPlayer, dealer, onUndo, onMisdeal }: Props) {
   const colorScheme = useColorScheme() ?? 'dark';
   const colors = Colors[colorScheme];
   const accentColor = colorScheme === 'dark' ? accent.dark : accent.light;
+  const lossColor = colorScheme === 'dark' ? loss.dark : loss.light;
+  const [misdealMode, setMisdealMode] = useState(false);
 
   return (
     <RNView style={[styles.container, { backgroundColor: 'transparent' }]}>
       <RNView style={styles.headerRow}>
         <RNView style={styles.headerText}>
-          <Text style={[styles.roundLabel, { color: colors.textSecondary }]}>
-            ROUND {roundNumber}
+          <Text style={[styles.roundLabel, { color: misdealMode ? lossColor : colors.textSecondary }]}>
+            {misdealMode ? 'VERGEBEN' : `ROUND ${roundNumber}`}
           </Text>
-          {currentPlayer && (
+          {misdealMode && dealer ? (
+            <Text style={[styles.currentPlayer, { color: lossColor }]}>
+              {dealer} gets +5 penalty
+            </Text>
+          ) : currentPlayer ? (
             <Text style={[styles.currentPlayer, { color: accentColor }]}>
               {currentPlayer}'s turn
             </Text>
+          ) : null}
+        </RNView>
+        <RNView style={{ flexDirection: 'row', gap: 8 }}>
+          {onMisdeal && (
+            <TouchableOpacity
+              style={[styles.undoBtn, { borderColor: misdealMode ? lossColor : colors.textTertiary, backgroundColor: misdealMode ? lossColor + '18' : 'transparent' }]}
+              onPress={() => setMisdealMode(!misdealMode)}
+              activeOpacity={0.7}
+            >
+              <Text style={{ color: misdealMode ? lossColor : colors.textTertiary, fontWeight: '600', fontSize: 13 }}>Vergeben</Text>
+            </TouchableOpacity>
+          )}
+          {onUndo && (
+            <TouchableOpacity
+              style={[styles.undoBtn, { borderColor: accentColor }]}
+              onPress={onUndo}
+              activeOpacity={0.7}
+            >
+              <Text style={{ color: accentColor, fontWeight: '600', fontSize: 13 }}>Undo</Text>
+            </TouchableOpacity>
           )}
         </RNView>
-        {onUndo && (
-          <TouchableOpacity
-            style={[styles.undoBtn, { borderColor: accentColor }]}
-            onPress={onUndo}
-            activeOpacity={0.7}
-          >
-            <Text style={{ color: accentColor, fontWeight: '600', fontSize: 13 }}>Undo</Text>
-          </TouchableOpacity>
-        )}
       </RNView>
+
+      {misdealMode && (
+        <Text style={{ color: colors.textSecondary, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>
+          Select the trump that was dealt
+        </Text>
+      )}
 
       <RNView style={styles.grid}>
         {SUITS.map((suit) => (
@@ -49,9 +74,16 @@ export default function TrumpSelector({ onSelect, roundNumber, currentPlayer, on
             key={suit}
             style={[
               styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: misdealMode ? lossColor + '40' : colors.border },
             ]}
-            onPress={() => onSelect(suit)}
+            onPress={() => {
+              if (misdealMode && onMisdeal) {
+                setMisdealMode(false);
+                onMisdeal(suit);
+              } else {
+                onSelect(suit);
+              }
+            }}
             activeOpacity={0.75}
           >
             <Text style={[styles.symbol, { color: TRUMP_COLORS[suit] }]}>

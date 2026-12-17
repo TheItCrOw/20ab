@@ -29,7 +29,34 @@ export function createGame(participantUsernames: string[], dealOrder?: string[])
 /** Get the username of the player whose turn it is for a given round. */
 export function getCurrentTurnPlayer(game: Game, roundNumber: number): string {
   const order = game.dealOrder ?? game.participants;
-  return order[(roundNumber - 1) % order.length];
+  // Misdeal rounds don't advance the rotation
+  const misdealCount = game.rounds.filter((r) => r.misdeal).length;
+  return order[((roundNumber - 1 - misdealCount) % order.length + order.length) % order.length];
+}
+
+/** Get the dealer for the current round (the player before the turn player in deal order). */
+export function getDealer(game: Game, roundNumber: number): string {
+  const order = game.dealOrder ?? game.participants;
+  const misdealCount = game.rounds.filter((r) => r.misdeal).length;
+  const turnIndex = ((roundNumber - 1 - misdealCount) % order.length + order.length) % order.length;
+  const dealerIndex = (turnIndex - 1 + order.length) % order.length;
+  return order[dealerIndex];
+}
+
+/** Build a misdeal round — only the dealer gets +5 (+10 on hearts), everyone else unchanged. */
+export function buildMisdealRound(game: Game, trump: TrumpSuit, dealer: string): Round {
+  const multiplier = getMultiplier(trump);
+  const penalty = 5 * multiplier;
+
+  const moves: Move[] = game.participants.map((username): Move => {
+    const currentScore = getCurrentScore(game, username);
+    if (username === dealer) {
+      return { username, value: currentScore + penalty, delta: 5, satOut: false };
+    }
+    return { username, value: currentScore, delta: 0, satOut: false };
+  });
+
+  return { trump, moves, misdeal: true };
 }
 
 /** Get the current score for a player (from latest round, or STARTING_SCORE). */

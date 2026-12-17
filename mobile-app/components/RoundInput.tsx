@@ -13,11 +13,12 @@ interface Props {
   playerOrder?: string[];
   onSubmit: (deltas: Record<string, number>, sittingOut: Set<string>) => void;
   onBack: () => void;
+  onMisdeal?: () => void;
   /** When true, only tiebreak players are shown and sit-out is disabled. */
   tiebreakMode?: boolean;
 }
 
-export default function RoundInput({ game, players, trump, playerOrder, onSubmit, onBack, tiebreakMode }: Props) {
+export default function RoundInput({ game, players, trump, playerOrder, onSubmit, onBack, onMisdeal, tiebreakMode }: Props) {
   const colorScheme = useColorScheme() ?? 'dark';
   const colors = Colors[colorScheme];
   const accentColor = colorScheme === 'dark' ? accent.dark : accent.light;
@@ -282,6 +283,14 @@ export default function RoundInput({ game, players, trump, playerOrder, onSubmit
         >
           <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 15 }}>Back</Text>
         </TouchableOpacity>
+        {onMisdeal && (
+          <TouchableOpacity
+            style={[styles.backBtn, { borderColor: lossColor }]}
+            onPress={onMisdeal}
+          >
+            <Text style={{ color: lossColor, fontWeight: '700', fontSize: 15 }}>Vergeben</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={[styles.submitBtn, { backgroundColor: accentColor }]}
           onPress={handleSubmit}

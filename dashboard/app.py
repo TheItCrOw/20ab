@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import date
 from pathlib import Path
 
 import plotly.io as pio
@@ -196,7 +196,8 @@ def post_game():
 # ─────────────────────────────────────────────────────
 # Layout
 # ─────────────────────────────────────────────────────
-app.layout = dmc.MantineProvider(
+def serve_layout():
+    return dmc.MantineProvider(
     id="mantine-provider",
     forceColorScheme="dark",
     children=[
@@ -296,8 +297,8 @@ app.layout = dmc.MantineProvider(
                                 html.Span("Time Range", className="filter-label mt-3 d-block"),
                                 dcc.DatePickerRange(
                                     id="date-selection",
-                                    start_date="2025-11-01",
-                                    end_date=str((datetime.today() + timedelta(days=1)).date()),
+                                    start_date="2022-01-01",
+                                    end_date=date.today().isoformat(),
                                     display_format="YYYY-MM-DD",
                                     with_portal=True,
                                     className="w-100",
@@ -319,6 +320,9 @@ app.layout = dmc.MantineProvider(
         ])
     ],
 )
+
+
+app.layout = serve_layout
 
 
 # ─────────────────────────────────────────────────────
